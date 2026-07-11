@@ -2,6 +2,8 @@
  
 A sentiment analysis web app that classifies IMDB movie reviews as **Positive** or **Negative** using a Simple Recurrent Neural Network (RNN) built with TensorFlow/Keras, deployed with Streamlit.
  
+**Live demo:** [simplernn-imdb-review-hnxctsl68qwo78vh4qcovl.streamlit.app](https://simplernn-imdb-review-hnxctsl68qwo78vh4qcovl.streamlit.app/)
+ 
 ## Overview
  
 This project trains a `SimpleRNN` on the Keras built-in IMDB movie review dataset (50,000 labeled reviews) and serves predictions through an interactive Streamlit interface. Users can type or paste any movie review and get back a sentiment label along with a raw prediction score.
@@ -69,6 +71,21 @@ Open `simplernn.ipynb` in Jupyter and run all cells. This will:
 2. Pad sequences to length 500
 3. Build and train the SimpleRNN model
 4. Save the trained model as `simple_rnn_imdb.h5`
+## Known Limitations
+ 
+- **Negation handling:** The model struggles with negated phrases (e.g. *"not great"*, *"not a good experience"*) — a review like *"movie was not great and bad experience"* is misclassified as **Positive** with a score of ~0.95. This is a known failure mode of vanilla `SimpleRNN` architectures, caused by:
+  - **Vanishing gradients** — a plain RNN can't reliably carry the influence of a word like "not" across several timesteps to the word it's negating.
+  - **Padding dilution** — reviews are padded to a fixed length of 500 tokens. Short reviews (like the example above) end up mostly zeros, and the model doesn't currently use a masking layer to ignore them, which can distort what the RNN retains by the final timestep.
+  - **Lack of gating** — unlike LSTM/GRU cells, `SimpleRNN` has no explicit mechanism to select which context to keep vs. forget, so it tends to key off strong sentiment words (e.g. "great") rather than the negation modifying them.
+- **Fixed vocabulary:** Only the top 10,000 most frequent words from the IMDB training corpus are recognized; anything outside that is treated as out-of-vocabulary.
+- **Fixed input length:** Reviews are truncated/padded to exactly 500 tokens, which may cut off context in very long reviews.
+## Future Work
+ 
+- Replace `SimpleRNN` with `LSTM` or `GRU` to better capture negation and other long-range dependencies.
+- Add `mask_zero=True` to the `Embedding` layer (or an explicit `Masking` layer) so padded zeros are ignored during training/inference instead of being treated as real input.
+- Reduce `maxlen` to better match the actual length distribution of reviews, minimizing padding dilution for short inputs.
+- Try a `Bidirectional` wrapper to read context from both directions.
+- Benchmark the improved model against this baseline and report before/after accuracy on negation-heavy test cases.
 ## Tech Stack
  
 - TensorFlow / Keras (`SimpleRNN`, `Embedding`, `Dense`)
